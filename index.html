@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Interactive Graph Algorithm Visualizer — BFS, DFS, Dijkstra, Kruskal, Prim, Topological Sort with step-by-step animations">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#06090f">
+  <title>Graph Algorithm Visualizer</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ─── Canvas Area (full screen on mobile, flex on desktop) ─── -->
+  <main class="canvas-area">
+    <canvas id="graph-canvas"></canvas>
+
+    <!-- Mobile top bar -->
+    <div class="mobile-topbar">
+      <div class="logo logo-mobile">
+        <div class="logo-icon">⬡</div>
+        <div class="logo-text">GraphViz</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button id="btn-theme-mobile" class="theme-toggle" aria-label="Toggle theme">☀</button>
+        <button id="btn-panel-toggle" class="panel-toggle" aria-label="Toggle controls">
+          <span class="toggle-icon">☰</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop help hints (hidden on mobile) -->
+    <div class="canvas-hints desktop-only">
+      <span class="hint">Click <kbd>add node</kbd></span>
+      <span class="hint">Shift+Drag <kbd>add edge</kbd></span>
+      <span class="hint">Right-click <kbd>delete</kbd></span>
+      <span class="hint">Double-click <kbd>edit</kbd></span>
+    </div>
+
+    <!-- Mobile help hints -->
+    <div class="canvas-hints mobile-only">
+      <span class="hint">Tap <kbd>add node</kbd></span>
+      <span class="hint">Tap node → node <kbd>edge</kbd></span>
+      <span class="hint">Long press <kbd>delete</kbd></span>
+      <span class="hint">Double-tap <kbd>edit</kbd></span>
+    </div>
+
+    <!-- Canvas Legend -->
+    <div class="canvas-legend">
+      <div class="legend-item"><span class="legend-color legend-unvisited"></span>Unvisited</div>
+      <div class="legend-item"><span class="legend-color legend-current"></span>Current</div>
+      <div class="legend-item"><span class="legend-color legend-visiting"></span>Visiting</div>
+      <div class="legend-item"><span class="legend-color legend-visited"></span>Visited</div>
+      <div class="legend-item"><span class="legend-color legend-path"></span>Path / MST</div>
+    </div>
+
+    <!-- Instruction bar -->
+    <div id="canvas-instruction" class="canvas-bar">
+      Select a start node, then press Play
+    </div>
+
+    <!-- Mobile floating playback (always visible on mobile) -->
+    <div class="mobile-fab">
+      <button id="btn-start-fab" class="fab fab-play" aria-label="Play">▶</button>
+      <button id="btn-pause-fab" class="fab" disabled aria-label="Pause">⏸</button>
+      <button id="btn-step-fab" class="fab" aria-label="Step">⏭</button>
+      <button id="btn-reset-fab" class="fab" disabled aria-label="Reset">↺</button>
+    </div>
+  </main>
+
+  <!-- ─── Sidebar / Bottom Sheet ─────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Desktop logo + theme toggle (hidden on mobile) -->
+    <div class="logo-row desktop-only">
+      <div class="logo">
+        <div class="logo-icon">⬡</div>
+        <div class="logo-text">GraphViz</div>
+      </div>
+      <button id="btn-theme-desktop" class="theme-toggle" aria-label="Toggle theme">☀</button>
+    </div>
+
+    <!-- Drag handle for mobile -->
+    <div class="sheet-handle mobile-only">
+      <div class="handle-bar"></div>
+    </div>
+
+    <!-- Algorithm Dropdown -->
+    <div class="field">
+      <label class="field-label">Algorithm</label>
+      <div class="select-wrap">
+        <select id="algorithm-select">
+          <optgroup label="Traversal">
+            <option value="bfs">Breadth-First Search</option>
+            <option value="dfs">Depth-First Search</option>
+          </optgroup>
+          <optgroup label="Shortest Path">
+            <option value="dijkstra">Dijkstra's Algorithm</option>
+          </optgroup>
+          <optgroup label="Minimum Spanning Tree">
+            <option value="kruskal">Kruskal's Algorithm</option>
+            <option value="prim">Prim's Algorithm</option>
+          </optgroup>
+          <optgroup label="DAG">
+            <option value="topological">Topological Sort</option>
+          </optgroup>
+        </select>
+      </div>
+      <p id="algo-info-desc" class="field-hint"></p>
+      <div class="algo-complexity">
+        <span class="complexity-badge">Time: <strong id="algo-time"></strong></span>
+        <span class="complexity-badge">Space: <strong id="algo-space"></strong></span>
+      </div>
+    </div>
+
+    <span id="algo-info-name" class="sr-only"></span>
+    <span id="algo-info-category" class="sr-only"></span>
+
+    <!-- Playback (desktop only — mobile uses FABs) -->
+    <div class="field desktop-only">
+      <label class="field-label">Playback</label>
+      <div class="btn-row">
+        <button id="btn-start" class="btn btn-accent">▶ Play</button>
+        <button id="btn-pause" class="btn" disabled>⏸ Pause</button>
+        <button id="btn-step" class="btn">⏭ Step</button>
+        <button id="btn-reset" class="btn" disabled>↺ Reset</button>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">Speed</span>
+        <input type="range" id="speed-slider" min="50" max="2000" value="500" step="50">
+        <span id="speed-value" class="slider-val">500ms</span>
+      </div>
+    </div>
+
+    <!-- Speed (mobile version) -->
+    <div class="field mobile-only">
+      <div class="slider-row">
+        <span class="slider-label">Speed</span>
+        <input type="range" id="speed-slider-mobile" min="50" max="2000" value="500" step="50">
+        <span id="speed-value-mobile" class="slider-val">500ms</span>
+      </div>
+    </div>
+
+    <!-- Graph Settings -->
+    <div class="field">
+      <label class="field-label">Graph</label>
+      <div class="settings-row">
+        <label class="chip-toggle">
+          <input type="checkbox" id="toggle-directed">
+          <span class="chip">Directed</span>
+        </label>
+        <label class="chip-toggle">
+          <input type="checkbox" id="toggle-weighted" checked>
+          <span class="chip">Weighted</span>
+        </label>
+        <span id="status-badge" class="status-badge status-idle">Idle</span>
+      </div>
+      <div class="presets-row">
+        <button class="tag" data-preset="tree">Tree</button>
+        <button class="tag" data-preset="grid">Grid</button>
+        <button class="tag" data-preset="cycle">Cycle</button>
+        <button class="tag" data-preset="complete">K₆</button>
+        <button class="tag" data-preset="bipartite">Bipartite</button>
+        <button class="tag" data-preset="star">Star</button>
+        <button class="tag" data-preset="wheel">Wheel</button>
+        <button class="tag" data-preset="sparse">Sparse</button>
+        <button class="tag" data-preset="random">Random</button>
+        <button class="tag" data-preset="dag">DAG</button>
+        <button class="tag tag-danger" id="btn-clear">Clear</button>
+      </div>
+      <div class="graph-stats">
+        <span><strong id="node-count">0</strong> nodes</span>
+        <span><strong id="edge-count">0</strong> edges</span>
+      </div>
+    </div>
+
+    <!-- Pseudocode -->
+    <div class="field field-grow">
+      <label class="field-label">Pseudocode</label>
+      <div id="pseudocode-lines" class="pseudocode"></div>
+    </div>
+
+    <!-- Live Info -->
+    <div class="field">
+      <div id="step-message" class="step-msg">Tap canvas to add nodes</div>
+      <div class="ds-row">
+        <span id="ds-name" class="ds-label">—</span>
+        <div id="ds-items" class="ds-items">
+          <span class="ds-empty">Empty</span>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+</div>
+
+<!-- ─── Weight Modal ──────────────────────────────────────────────────────── -->
+<div id="weight-modal" class="modal-overlay">
+  <div class="modal">
+    <h3>Edge Weight</h3>
+    <input type="number" id="weight-input" value="1" min="-99" max="99" inputmode="numeric">
+    <div class="modal-actions">
+      <button id="weight-cancel" class="btn">Cancel</button>
+      <button id="weight-confirm" class="btn btn-accent">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Label Modal ───────────────────────────────────────────────────────── -->
+<div id="label-modal" class="modal-overlay">
+  <div class="modal">
+    <h3>Node Label</h3>
+    <input type="text" id="label-input" value="A" maxlength="6">
+    <div class="modal-actions">
+      <button id="label-cancel" class="btn">Cancel</button>
+      <button id="label-confirm" class="btn btn-accent">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+
+</body>
+</html>
